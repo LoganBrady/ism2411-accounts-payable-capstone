@@ -1,4 +1,6 @@
 import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter
 
 # Initial inspection notes — before cleaning
 # - The raw file has 5,000 rows and 8 columns.
@@ -121,3 +123,73 @@ df.to_csv("data/clean_data.csv", index=False)
 print("\nCleaned dataset shape:", df.shape)
 print("\nMissing values after cleaning:")
 print(df.isna().sum())
+
+# Question 1: Department amounts by expense category
+department_category = df.pivot_table(
+    index="department",
+    columns="expense_category",
+    values="amount",
+    aggfunc="sum",
+    fill_value=0
+)
+
+# Sort departments by their total net invoice amount.
+department_order = department_category.sum(axis=1).sort_values(
+    ascending=False
+).index
+department_category = department_category.loc[department_order]
+
+print("\nNet invoice amounts by department and expense category:")
+print(department_category.round(2))
+
+print("\nTotal net invoice amount by department:")
+print(department_category.sum(axis=1).sort_values(ascending=False).round(2))
+
+ax = department_category.plot(
+    kind="bar",
+    stacked=True,
+    figsize=(12, 6)
+)
+ax.set_title("Net Invoice Amount by Department and Expense Category")
+ax.set_xlabel("Department")
+ax.set_ylabel("Net Invoice Amount ($)")
+ax.tick_params(axis="x", labelrotation=35)
+ax.legend(title="Expense Category", bbox_to_anchor=(1.02, 1), loc="upper left")
+ax.yaxis.set_major_formatter(
+    FuncFormatter(lambda value, _: f"${value / 1_000_000:.1f}M")
+)
+
+plt.tight_layout()
+plt.savefig(
+    "charts/department_spending_by_category.png",
+    dpi=150,
+    bbox_inches="tight"
+)
+plt.show()
+
+# Question 2: Net invoice amount by month
+monthly_spending = (
+    df.groupby(df["invoice_date"].dt.month)["amount"]
+    .sum()
+    .reindex(range(1, 13), fill_value=0)
+)
+
+monthly_spending.index = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+]
+
+print("\nNet invoice amount by month:")
+print(monthly_spending.round(2))
+
+ax = monthly_spending.plot(kind="bar", figsize=(10, 5))
+ax.set_title("Net Invoice Amount by Month")
+ax.set_xlabel("Invoice Month")
+ax.set_ylabel("Net Invoice Amount ($)")
+ax.yaxis.set_major_formatter(
+    FuncFormatter(lambda value, _: f"${value / 1_000_000:.1f}M")
+)
+
+plt.tight_layout()
+plt.savefig("charts/monthly_spending.png", dpi=150, bbox_inches="tight")
+plt.show()
