@@ -193,3 +193,45 @@ ax.yaxis.set_major_formatter(
 plt.tight_layout()
 plt.savefig("charts/monthly_spending.png", dpi=150, bbox_inches="tight")
 plt.show()
+
+# Question 3: Percentage of invoices paid late by month
+late_data = df.dropna(subset=["invoice_date", "days_to_pay"]).copy()
+
+late_data["term_days"] = pd.to_numeric(
+    late_data["payment_terms"].str.extract(r"(\d+)")[0],
+    errors="coerce"
+)
+late_data = late_data.dropna(subset=["term_days"])
+
+late_data["is_late"] = late_data["days_to_pay"] > late_data["term_days"]
+
+late_percentage = (
+    late_data.groupby(late_data["invoice_date"].dt.month)["is_late"]
+    .mean()
+    .mul(100)
+    .reindex(range(1, 13))
+)
+
+late_percentage.index = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+]
+
+print("\nPercentage of invoices paid late by month:")
+print(late_percentage.round(2))
+
+ax = late_percentage.plot(kind="bar", figsize=(10, 5))
+ax.set_title("Percentage of Invoices Paid Late by Month")
+ax.set_xlabel("Invoice Month")
+ax.set_ylabel("Invoices Paid Late (%)")
+ax.yaxis.set_major_formatter(
+    FuncFormatter(lambda value, _: f"{value:.0f}%")
+)
+
+plt.tight_layout()
+plt.savefig(
+    "charts/late_invoice_percentage_by_month.png",
+    dpi=150,
+    bbox_inches="tight"
+)
+plt.show()
